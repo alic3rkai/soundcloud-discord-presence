@@ -160,8 +160,8 @@ fn build(t: &Track, now: f64) -> Option<(Key, Value)> {
         },
         "timestamps": { "start": start as i64 },
         "buttons": [{ "label": "Listen on SoundCloud", "url": t.url }],
-        // Newer fields: member list shows the artist, title and artist are clickable.
-        "status_display_type": 1,
+        // Newer field: the title is clickable. No status_display_type, so the member list
+        // says "Listening to SoundCloud" like Spotify's does.
         "details_url": t.url,
     });
     if t.dur > 0.0 {
@@ -181,7 +181,7 @@ fn build(t: &Track, now: f64) -> Option<(Key, Value)> {
 fn plain(a: &Value) -> Value {
     let mut a = a.clone();
     if let Some(o) = a.as_object_mut() {
-        for k in ["status_display_type", "details_url", "state_url"] {
+        for k in ["details_url", "state_url"] {
             o.remove(k);
         }
     }
@@ -507,7 +507,8 @@ mod tests {
         assert_eq!(a["state_url"], "https://soundcloud.com/a");
         assert_eq!(a["buttons"][1], json!({ "label": "View artist", "url": "https://soundcloud.com/a" }));
         let p = plain(&a);
-        assert!(p.get("details_url").is_none() && p.get("state_url").is_none() && p.get("status_display_type").is_none());
+        assert!(p.get("details_url").is_none() && p.get("state_url").is_none());
+        assert!(a.get("status_display_type").is_none()); // member list keeps "Listening to SoundCloud"
         assert_eq!(p["buttons"], a["buttons"]); // buttons stay
         t["artistUrl"] = json!("https://evil.example/");
         assert!(validate(&t).is_none());

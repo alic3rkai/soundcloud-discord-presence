@@ -8,7 +8,7 @@
 
 <a href="https://github.com/syentio/soundcloud-discord-presence/releases/latest/download/SoundCloudRPC.exe"><img src="https://img.shields.io/badge/Download_for_Windows-SoundCloudRPC.exe-ff5500?style=for-the-badge" alt="Download SoundCloudRPC.exe for Windows"></a>
 
-[![Download v1.3.0](https://img.shields.io/badge/download-v1.3.0-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
+[![Download v1.4.0](https://img.shields.io/badge/download-v1.4.0-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/syentio/soundcloud-discord-presence/total?color=ff5500&label=downloads)](https://github.com/syentio/soundcloud-discord-presence/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff5500)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
@@ -22,7 +22,8 @@
 ## What you get
 
 - **Listening to SoundCloud** on your profile, with cover art, title, artist and a live progress bar
-- A **Listen on SoundCloud** button, so friends can open the track
+- **Listen on SoundCloud** and **View artist** buttons, and a clickable title and artist name, so
+  friends can open the track
 - Disappears when you pause or close SoundCloud
 - Nothing to keep open: it runs by itself while you play music
 
@@ -55,7 +56,7 @@ everything is connected:
 | Discord: **Discord desktop app is not running** | Start the Discord desktop app. |
 | Nothing is playing | Reload the soundcloud.com tab. |
 
-Don't see the **Listen on SoundCloud** button? That's normal: Discord only shows it to others.
+Don't see the buttons on your own profile? That's normal: Discord only shows them to others.
 
 ## Update
 
@@ -123,7 +124,7 @@ path is too long: set `CARGO_TARGET_DIR` to a short folder such as `C:\t`.
 
 1. Bump the version in `extension/manifest.json`, `host/Cargo.toml` and the version badge at the
    top of this README. They must match, or the release build stops.
-2. Commit, then push a tag: `git tag v1.4.0 && git push origin main v1.4.0`.
+2. Commit, then push a tag: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
 3. GitHub Actions tests, builds `SoundCloudRPC.exe` and `extension.zip`, and publishes the release.
 
 </details>
