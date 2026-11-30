@@ -6,7 +6,7 @@
 
 **Show what you're listening to on SoundCloud on your Discord profile, like Spotify.**
 
-[![Download v1.1.0](https://img.shields.io/badge/download-v1.1.0-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
+[![Download v1.2.0](https://img.shields.io/badge/download-v1.2.0-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff5500)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
 ![Browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Brave-supported-4285f4)
@@ -27,13 +27,14 @@
 
 ## Install
 
-1. Download **`SoundCloudRPC.exe`** and **`extension.zip`** from the
-   [latest release](https://github.com/syentio/soundcloud-discord-presence/releases/latest).
-2. **Run `SoundCloudRPC.exe` once.** It installs itself (no admin needed). You can delete the
-   download afterwards.
-3. **Add the extension:** unzip `extension.zip`, open `chrome://extensions` (or `edge://extensions`),
-   turn on **Developer mode**, click **Load unpacked** and pick the unzipped folder.
-4. Open [soundcloud.com](https://soundcloud.com) and press play. 🎧
+1. Download **[`SoundCloudRPC.exe`](https://github.com/syentio/soundcloud-discord-presence/releases/latest/download/SoundCloudRPC.exe)**
+   and run it. It installs itself (no admin needed) and opens your browser's extensions page
+   next to a folder called `extension`.
+2. Turn on **Developer mode** (top right) and **drag the `extension` folder into the page**.
+3. Open [soundcloud.com](https://soundcloud.com) and press play. 🎧
+
+That's it. Your browser starts the helper by itself from now on, and you can delete the download.
+To update, run the new exe and click the reload icon on the extension's card.
 
 > [!NOTE]
 > Windows SmartScreen may warn about the exe because it is not code-signed.
@@ -56,7 +57,7 @@ Discord doesn't show you your own buttons; your friends see them.
 
 ## Uninstall
 
-Remove the extension, then run in a terminal:
+Remove the extension from your browser, then run in a terminal:
 
 ```powershell
 .\SoundCloudRPC.exe --uninstall
@@ -74,7 +75,8 @@ soundcloud.com ──▶ extension ──(native messaging)──▶ SoundCloudR
   helper through [Chrome native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
   The browser starts and stops the helper by itself.
 - **[`host/`](host)** is the helper, written in Rust with one dependency (`serde_json`). It sets
-  your status through Discord's local IPC pipe and reports back to the popup.
+  your status through Discord's local IPC pipe and reports back to the popup. The extension is
+  built into the exe, so the installer can unpack it and users download only one file.
 
 ## Build from source
 

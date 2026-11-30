@@ -1,7 +1,8 @@
 //! SoundCloud -> Discord Rich Presence, native messaging host.
 //!
-//! Double-click: installs itself to %LOCALAPPDATA%\SoundCloudRPC and registers with
-//! Chrome, Edge and Brave (per user, no admin).
+//! Double-click: installs itself to %LOCALAPPDATA%\SoundCloudRPC, registers with
+//! Chrome, Edge and Brave (per user, no admin), unpacks the bundled extension and
+//! opens the browser's extensions page so the user can drag it in.
 //! `--uninstall`: removes that again.
 //! Started by the browser extension: reads player state from stdin and shows it on
 //! Discord as "Listening to SoundCloud". Exits when the browser closes the port;
@@ -318,7 +319,49 @@ fn install() -> Result<PathBuf, String> {
     for key in REG_KEYS {
         reg(&["add", &format!(r"{key}\{HOST_NAME}"), "/ve", "/t", "REG_SZ", "/d", &manifest, "/f"])?;
     }
+    // Unpack the bundled extension, replacing an older version so a reload updates it.
+    let ext = dir.join("extension");
+    let _ = fs::remove_dir_all(&ext);
+    for (name, bytes) in EXTENSION_FILES {
+        let path = ext.join(name);
+        fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+        fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    }
     Ok(dir)
+}
+
+/// The browser extension, built into the exe so people download only one file.
+const EXTENSION_FILES: &[(&str, &[u8])] = &[
+    ("manifest.json", include_bytes!("../../extension/manifest.json")),
+    ("background.js", include_bytes!("../../extension/background.js")),
+    ("content.js", include_bytes!("../../extension/content.js")),
+    ("popup.html", include_bytes!("../../extension/popup.html")),
+    ("popup.css", include_bytes!("../../extension/popup.css")),
+    ("popup.js", include_bytes!("../../extension/popup.js")),
+    ("icons/icon16.png", include_bytes!("../../extension/icons/icon16.png")),
+    ("icons/icon32.png", include_bytes!("../../extension/icons/icon32.png")),
+    ("icons/icon48.png", include_bytes!("../../extension/icons/icon48.png")),
+    ("icons/icon128.png", include_bytes!("../../extension/icons/icon128.png")),
+];
+
+/// Opens the extensions page of the first installed browser, plus the folder to drag in.
+/// Returns the browser's name, or None if none was found.
+fn open_browser_and_folder(ext: &std::path::Path) -> Option<&'static str> {
+    const BROWSERS: &[(&str, &str, &str)] = &[
+        ("Chrome", "chrome.exe", "chrome://extensions"),
+        ("Edge", "msedge.exe", "edge://extensions"),
+        ("Brave", "brave.exe", "brave://extensions"),
+    ];
+    let installed = |exe: &str| {
+        ["HKCU", "HKLM"].iter().any(|hive| {
+            let key = format!(r"{hive}\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exe}");
+            reg(&["query", &key, "/ve"]).is_ok()
+        })
+    };
+    let (name, exe, url) = BROWSERS.iter().find(|b| installed(b.1))?;
+    let _ = Command::new("cmd").args(["/c", "start", "", exe, url]).status();
+    let _ = Command::new("explorer").arg(format!("/select,{}", ext.display())).status();
+    Some(name)
 }
 
 fn uninstall() -> Result<(), String> {
@@ -344,20 +387,34 @@ fn main() {
     }
     if args.iter().any(|a| a == "--uninstall") {
         return match uninstall() {
-            Ok(()) => pause("SoundCloud RPC uninstalled."),
+            Ok(()) => pause(
+                "SoundCloud RPC uninstalled.\n\
+                 Also remove \"SoundCloud Discord Presence\" from your browser's extensions page.",
+            ),
             Err(e) => pause(&format!("Uninstall failed: {e}")),
         };
     }
-    match install() {
-        Ok(dir) => pause(&format!(
-            "SoundCloud RPC installed to {}.\n\n\
-             Next: add the browser extension, open soundcloud.com and press play.\n\
-             Your browser starts this program by itself from now on.\n\
-             You can delete this downloaded file.",
-            dir.display()
-        )),
-        Err(e) => pause(&format!("Install failed: {e}")),
-    }
+    let dir = match install() {
+        Ok(dir) => dir,
+        Err(e) => return pause(&format!("Install failed: {e}")),
+    };
+    let ext = dir.join("extension");
+    let browser = open_browser_and_folder(&ext);
+    pause(&format!(
+        "SoundCloud RPC is installed. One last step, only needed once:\n\n\
+         {}\n\
+         2. Turn on \"Developer mode\" (top right).\n\
+         3. Drag the \"extension\" folder from the window that opened into that page.\n\
+         \x20  (Or click \"Load unpacked\" and pick {})\n\
+         4. Open soundcloud.com and press play.\n\n\
+         Already added it before? Just click the reload icon on its card to update it.\n\
+         Your browser starts SoundCloud RPC by itself from now on. You can delete this download.",
+        match browser {
+            Some(name) => format!("1. {name} opened its extensions page."),
+            None => "1. Open your browser's extensions page (chrome://extensions).".to_string(),
+        },
+        ext.display()
+    ));
 }
 
 #[cfg(test)]
@@ -371,6 +428,22 @@ mod tests {
 
     fn key(v: Value, now: f64) -> Option<Key> {
         build(&validate(&v).unwrap(), now).map(|b| b.0)
+    }
+
+    #[test]
+    fn bundles_every_extension_file() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../extension");
+        let mut on_disk = vec![];
+        for entry in fs::read_dir(&root).unwrap().chain(fs::read_dir(root.join("icons")).unwrap()) {
+            let path = entry.unwrap().path();
+            if path.is_file() {
+                on_disk.push(path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/"));
+            }
+        }
+        let mut bundled: Vec<String> = EXTENSION_FILES.iter().map(|f| f.0.to_string()).collect();
+        on_disk.sort();
+        bundled.sort();
+        assert_eq!(on_disk, bundled, "add new extension files to EXTENSION_FILES");
     }
 
     #[test]
