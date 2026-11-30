@@ -6,7 +6,7 @@
 
 **Show what you're listening to on SoundCloud on your Discord profile, like Spotify.**
 
-[![Download v1.2.1](https://img.shields.io/badge/download-v1.2.1-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
+[![Download v1.2.2](https://img.shields.io/badge/download-v1.2.2-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff5500)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
 ![Browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Brave-supported-4285f4)
@@ -28,10 +28,10 @@
 ## Install
 
 1. Download **[`SoundCloudRPC.exe`](https://github.com/syentio/soundcloud-discord-presence/releases/latest/download/SoundCloudRPC.exe)**
-   and run it. It installs itself (no admin needed), opens a folder called `extension` and a
-   browser window, and copies `chrome://extensions` for you.
-2. In the browser window, paste into the address bar (**Ctrl+V**, **Enter**), turn on
-   **Developer mode** (top right) and **drag the `extension` folder into the page**.
+   and run it. It installs itself (no admin needed).
+2. Follow its short guide to add the browser extension. It copies everything you need to paste:
+   go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and paste
+   the folder.
 3. Open [soundcloud.com](https://soundcloud.com) and press play. 🎧
 
 That's it. Your browser starts the helper by itself from now on, and you can delete the download.

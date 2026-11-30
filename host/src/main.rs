@@ -2,7 +2,7 @@
 //!
 //! Double-click: installs itself to %LOCALAPPDATA%\SoundCloudRPC, registers with
 //! Chrome, Edge and Brave (per user, no admin), unpacks the bundled extension and
-//! opens the browser's extensions page so the user can drag it in.
+//! walks the user through "Load unpacked", copying each thing to paste.
 //! `--uninstall`: removes that again.
 //! Started by the browser extension: reads player state from stdin and shows it on
 //! Discord as "Listening to SoundCloud". Exits when the browser closes the port;
@@ -344,10 +344,9 @@ const EXTENSION_FILES: &[(&str, &[u8])] = &[
     ("icons/icon128.png", include_bytes!("../../extension/icons/icon128.png")),
 ];
 
-/// Opens the first installed browser with its extensions-page address on the clipboard
-/// (browsers refuse to open chrome:// pages for other programs), plus the folder to drag in.
-/// Returns (browser name, extensions page address), or None if no browser was found.
-fn open_browser_and_folder(ext: &std::path::Path) -> Option<(&'static str, &'static str)> {
+/// Extensions page of the first installed browser (Chrome if none is found).
+/// Browsers refuse to open these pages for other programs, so the user pastes it.
+fn extensions_page() -> (&'static str, &'static str) {
     const BROWSERS: &[(&str, &str, &str)] = &[
         ("Chrome", "chrome.exe", "chrome://extensions"),
         ("Edge", "msedge.exe", "edge://extensions"),
@@ -359,19 +358,24 @@ fn open_browser_and_folder(ext: &std::path::Path) -> Option<(&'static str, &'sta
             reg(&["query", &key, "/ve"]).is_ok()
         })
     };
-    let (name, exe, url) = BROWSERS.iter().find(|b| installed(b.1))?;
-    copy_to_clipboard(url);
-    let _ = Command::new("explorer").arg(format!("/select,{}", ext.display())).status();
-    let _ = Command::new("cmd").args(["/c", "start", "", exe, "--new-window"]).status();
-    Some((name, url))
+    let (name, _, url) = BROWSERS.iter().find(|b| installed(b.1)).unwrap_or(&BROWSERS[0]);
+    (name, url)
 }
 
-fn copy_to_clipboard(text: &str) {
+/// Retries because clipboard managers briefly lock the clipboard right after a change.
+fn copy_to_clipboard(text: &str) -> bool {
     use std::process::Stdio;
-    if let Ok(mut clip) = Command::new("clip").stdin(Stdio::piped()).spawn() {
+    for _ in 0..10 {
+        let Ok(mut clip) = Command::new("clip").stdin(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+            return false;
+        };
         let _ = clip.stdin.take().map(|mut s| s.write_all(text.as_bytes()));
-        let _ = clip.wait();
+        if clip.wait().map(|s| s.success()).unwrap_or(false) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(200));
     }
+    false
 }
 
 fn uninstall() -> Result<(), String> {
@@ -385,9 +389,40 @@ fn uninstall() -> Result<(), String> {
     Ok(())
 }
 
+fn wait_enter() {
+    let _ = io::stdout().flush();
+    let _ = io::stdin().read_line(&mut String::new());
+}
+
 fn pause(msg: &str) {
     println!("{msg}\n\nPress Enter to close.");
-    let _ = io::stdin().read_line(&mut String::new());
+    wait_enter();
+}
+
+/// Walks the user through adding the extension. Opens nothing; copies what to paste.
+fn guide_extension_setup(ext: &std::path::Path) {
+    let (browser, url) = extensions_page();
+    let copied = |ok: bool, what: &str| if ok { format!("({what} is copied for you.)") } else { format!("Type: {what}") };
+    println!(
+        "SoundCloud RPC is installed. Now add the browser extension (only needed once):\n\n\
+         1. In {browser}, click the address bar, press Ctrl+V and Enter.\n\
+         \x20  {}\n\
+         2. Turn on \"Developer mode\" (top right).\n\
+         3. Click \"Load unpacked\".\n\n\
+         Press Enter here when the folder window is open...",
+        copied(copy_to_clipboard(url), url)
+    );
+    wait_enter();
+    let folder = ext.to_string_lossy();
+    println!(
+        "4. Click the address bar at the top of that folder window, press Ctrl+V and Enter,\n\
+         \x20  then click \"Select Folder\". {}\n\
+         5. Open soundcloud.com and press play.\n\n\
+         Done! Your browser starts SoundCloud RPC by itself from now on.\n\
+         You can delete this download. Already had the extension? Click its reload icon instead.",
+        copied(copy_to_clipboard(&folder), &folder)
+    );
+    pause("");
 }
 
 fn main() {
@@ -408,26 +443,7 @@ fn main() {
         Ok(dir) => dir,
         Err(e) => return pause(&format!("Install failed: {e}")),
     };
-    let ext = dir.join("extension");
-    let browser = open_browser_and_folder(&ext);
-    pause(&format!(
-        "SoundCloud RPC is installed. One last step, only needed once:\n\n\
-         {}\n\
-         2. Turn on \"Developer mode\" (top right).\n\
-         3. Drag the \"extension\" folder from the window that opened into that page.\n\
-         \x20  (Or click \"Load unpacked\" and pick {})\n\
-         4. Open soundcloud.com and press play.\n\n\
-         Already added it before? Just click the reload icon on its card to update it.\n\
-         Your browser starts SoundCloud RPC by itself from now on. You can delete this download.",
-        match browser {
-            Some((name, url)) => format!(
-                "1. In the {name} window that opened, click the address bar, press Ctrl+V and Enter.\n\
-                 \x20  ({url} is already copied for you.)"
-            ),
-            None => "1. Open your browser and go to chrome://extensions".to_string(),
-        },
-        ext.display()
-    ));
+    guide_extension_setup(&dir.join("extension"));
 }
 
 #[cfg(test)]
