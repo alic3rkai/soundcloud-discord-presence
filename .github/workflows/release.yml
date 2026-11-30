@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag like v1.1.0 to build SoundCloudRPC.exe and extension.zip
-# and attach them to a GitHub release.
+# Push a tag like v1.1.0 to build SoundCloudRPC.exe and attach it to a GitHub release.
+# The exe contains the extension, so it is the only download.
 on:
   push:
     tags: ['v*']
@@ -32,13 +32,7 @@ jobs:
         working-directory: host
         run: cargo build --release
 
-      - name: Package extension
-        shell: pwsh
-        run: Compress-Archive -Path extension/* -DestinationPath extension.zip
-
       - uses: softprops/action-gh-release@v2
         with:
-          files: |
-            host/target/release/SoundCloudRPC.exe
-            extension.zip
+          files: host/target/release/SoundCloudRPC.exe
           generate_release_notes: true

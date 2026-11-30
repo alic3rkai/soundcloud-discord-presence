@@ -125,7 +125,7 @@ path is too long: set `CARGO_TARGET_DIR` to a short folder such as `C:\t`.
 1. Bump the version in `extension/manifest.json`, `host/Cargo.toml` and the version badge at the
    top of this README. They must match, or the release build stops.
 2. Commit, then push a tag: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
-3. GitHub Actions tests, builds `SoundCloudRPC.exe` and `extension.zip`, and publishes the release.
+3. GitHub Actions tests, builds `SoundCloudRPC.exe` (which contains the extension) and publishes the release.
 
 </details>
 
