@@ -344,9 +344,10 @@ const EXTENSION_FILES: &[(&str, &[u8])] = &[
     ("icons/icon128.png", include_bytes!("../../extension/icons/icon128.png")),
 ];
 
-/// Opens the extensions page of the first installed browser, plus the folder to drag in.
-/// Returns the browser's name, or None if none was found.
-fn open_browser_and_folder(ext: &std::path::Path) -> Option<&'static str> {
+/// Opens the first installed browser with its extensions-page address on the clipboard
+/// (browsers refuse to open chrome:// pages for other programs), plus the folder to drag in.
+/// Returns (browser name, extensions page address), or None if no browser was found.
+fn open_browser_and_folder(ext: &std::path::Path) -> Option<(&'static str, &'static str)> {
     const BROWSERS: &[(&str, &str, &str)] = &[
         ("Chrome", "chrome.exe", "chrome://extensions"),
         ("Edge", "msedge.exe", "edge://extensions"),
@@ -359,9 +360,18 @@ fn open_browser_and_folder(ext: &std::path::Path) -> Option<&'static str> {
         })
     };
     let (name, exe, url) = BROWSERS.iter().find(|b| installed(b.1))?;
-    let _ = Command::new("cmd").args(["/c", "start", "", exe, url]).status();
+    copy_to_clipboard(url);
     let _ = Command::new("explorer").arg(format!("/select,{}", ext.display())).status();
-    Some(name)
+    let _ = Command::new("cmd").args(["/c", "start", "", exe, "--new-window"]).status();
+    Some((name, url))
+}
+
+fn copy_to_clipboard(text: &str) {
+    use std::process::Stdio;
+    if let Ok(mut clip) = Command::new("clip").stdin(Stdio::piped()).spawn() {
+        let _ = clip.stdin.take().map(|mut s| s.write_all(text.as_bytes()));
+        let _ = clip.wait();
+    }
 }
 
 fn uninstall() -> Result<(), String> {
@@ -410,8 +420,11 @@ fn main() {
          Already added it before? Just click the reload icon on its card to update it.\n\
          Your browser starts SoundCloud RPC by itself from now on. You can delete this download.",
         match browser {
-            Some(name) => format!("1. {name} opened its extensions page."),
-            None => "1. Open your browser's extensions page (chrome://extensions).".to_string(),
+            Some((name, url)) => format!(
+                "1. In the {name} window that opened, click the address bar, press Ctrl+V and Enter.\n\
+                 \x20  ({url} is already copied for you.)"
+            ),
+            None => "1. Open your browser and go to chrome://extensions".to_string(),
         },
         ext.display()
     ));
