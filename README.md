@@ -9,7 +9,7 @@
 <a href="https://github.com/syentio/soundcloud-discord-presence/releases/latest/download/SoundCloudRPC.exe"><img src="https://img.shields.io/badge/Download_for_Windows-SoundCloudRPC.exe-ff5500?style=for-the-badge" alt="Download SoundCloudRPC.exe for Windows"></a>
 
 [![Download v1.3.0](https://img.shields.io/badge/download-v1.3.0-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/syentio/soundcloud-discord-presence/total?color=ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases)
+[![Downloads](https://img.shields.io/github/downloads/syentio/soundcloud-discord-presence/total?color=ff5500&label=downloads)](https://github.com/syentio/soundcloud-discord-presence/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff5500)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
 ![Browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Brave-supported-4285f4)
