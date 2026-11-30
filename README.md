@@ -6,7 +6,7 @@
 
 **Show what you're listening to on SoundCloud on your Discord profile, like Spotify.**
 
-[![Download v1.2.3](https://img.shields.io/badge/download-v1.2.3-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
+[![Download v1.3.0](https://img.shields.io/badge/download-v1.3.0-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff5500)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
 ![Browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Brave-supported-4285f4)
@@ -29,7 +29,7 @@
 
 1. Download **[`SoundCloudRPC.exe`](https://github.com/syentio/soundcloud-discord-presence/releases/latest/download/SoundCloudRPC.exe)**
    and run it. It installs itself (no admin needed).
-2. Follow its short guide to add the browser extension. It copies everything you need to paste:
+2. A small window shows how to add the browser extension, with buttons that copy what to paste:
    go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and paste
    the folder.
 3. Open [soundcloud.com](https://soundcloud.com) and press play. 🎧

@@ -10,4 +10,5 @@ fn main() {
     .unwrap();
     println!("cargo:rerun-if-changed=app.rc");
     println!("cargo:rerun-if-changed=icon.ico");
+    println!("cargo:rerun-if-changed=app.manifest");
 }

@@ -8,6 +8,11 @@
 //! Discord as "Listening to SoundCloud". Exits when the browser closes the port;
 //! Discord then clears the status because the pipe closes.
 
+// No console window: double-clicking shows a dialog, and the browser talks over pipes.
+#![windows_subsystem = "windows"]
+
+mod ui;
+
 use serde_json::{json, Value};
 use std::env;
 use std::fs::{self, File, OpenOptions};
@@ -288,8 +293,17 @@ fn install_dir() -> Result<PathBuf, String> {
     env::var("LOCALAPPDATA").map(|d| PathBuf::from(d).join("SoundCloudRPC")).map_err(|e| e.to_string())
 }
 
+/// Runs a helper program without flashing a console window (this exe has none).
+fn hidden(program: &str) -> Command {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let mut cmd = Command::new(program);
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    cmd
+}
+
 fn reg(args: &[&str]) -> Result<(), String> {
-    let out = Command::new("reg").args(args).output().map_err(|e| e.to_string())?;
+    let out = hidden("reg").args(args).output().map_err(|e| e.to_string())?;
     if out.status.success() {
         Ok(())
     } else {
@@ -366,7 +380,7 @@ fn extensions_page() -> (&'static str, &'static str) {
 fn copy_to_clipboard(text: &str) -> bool {
     use std::process::Stdio;
     for _ in 0..10 {
-        let Ok(mut clip) = Command::new("clip").stdin(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+        let Ok(mut clip) = hidden("clip").stdin(Stdio::piped()).stderr(Stdio::null()).spawn() else {
             return false;
         };
         let _ = clip.stdin.take().map(|mut s| s.write_all(text.as_bytes()));
@@ -389,42 +403,6 @@ fn uninstall() -> Result<(), String> {
     Ok(())
 }
 
-fn wait_enter() {
-    let _ = io::stdout().flush();
-    let _ = io::stdin().read_line(&mut String::new());
-}
-
-fn pause(msg: &str) {
-    println!("{msg}\n\nPress Enter to close.");
-    wait_enter();
-}
-
-/// Walks the user through adding the extension. Opens nothing; copies what to paste.
-fn guide_extension_setup(ext: &std::path::Path) {
-    let (browser, url) = extensions_page();
-    let copied = |ok: bool, what: &str| if ok { format!("({what} is copied for you.)") } else { format!("Type: {what}") };
-    println!(
-        "SoundCloud RPC is installed. Now add the browser extension (only needed once):\n\n\
-         1. In {browser}, click the address bar, press Ctrl+V and Enter.\n\
-         \x20  {}\n\
-         2. Turn on \"Developer mode\" (top right).\n\
-         3. Click \"Load unpacked\".\n\n\
-         Press Enter here when the folder window is open...",
-        copied(copy_to_clipboard(url), url)
-    );
-    wait_enter();
-    let folder = ext.to_string_lossy();
-    println!(
-        "4. Click the address bar at the top of that folder window, press Ctrl+V and Enter,\n\
-         \x20  then click \"Select Folder\". {}\n\
-         5. Open soundcloud.com and press play.\n\n\
-         Done! Your browser starts SoundCloud RPC by itself from now on.\n\
-         You can delete this download. Already had the extension? Click its reload icon instead.",
-        copied(copy_to_clipboard(&folder), &folder)
-    );
-    pause("");
-}
-
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     if args.iter().any(|a| a.starts_with("chrome-extension://")) {
@@ -432,18 +410,21 @@ fn main() {
     }
     if args.iter().any(|a| a == "--uninstall") {
         return match uninstall() {
-            Ok(()) => pause(
-                "SoundCloud RPC uninstalled.\n\
+            Ok(()) => ui::message(
+                "SoundCloud RPC is uninstalled.\n\n\
                  Also remove \"SoundCloud Discord Presence\" from your browser's extensions page.",
+                false,
             ),
-            Err(e) => pause(&format!("Uninstall failed: {e}")),
+            Err(e) => ui::message(&format!("Uninstall failed: {e}"), true),
         };
     }
-    let dir = match install() {
-        Ok(dir) => dir,
-        Err(e) => return pause(&format!("Install failed: {e}")),
-    };
-    guide_extension_setup(&dir.join("extension"));
+    match install() {
+        Ok(dir) => {
+            let (browser, page) = extensions_page();
+            ui::setup_guide(browser, page, &dir.join("extension").to_string_lossy());
+        }
+        Err(e) => ui::message(&format!("Install failed: {e}"), true),
+    }
 }
 
 #[cfg(test)]

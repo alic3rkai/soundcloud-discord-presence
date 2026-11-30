@@ -1,5 +1,6 @@
 // VERSION_STR and VERSION_NUM come from build.rs (Cargo.toml version).
 1 ICON "icon.ico"
+1 24 "app.manifest"
 
 1 VERSIONINFO
 FILEVERSION VERSION_NUM
