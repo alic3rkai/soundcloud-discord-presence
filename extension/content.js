@@ -19,7 +19,10 @@ function readPlayer() {
   };
 }
 
-setInterval(() => {
+const timer = setInterval(() => {
+  // Extension reloaded or updated while this tab was open ("Extension context invalidated"):
+  // this old copy can't talk to it anymore, so stop. The new copy runs after a tab reload.
+  if (!chrome.runtime?.id) return clearInterval(timer);
   const state = readPlayer();
   if (state) chrome.runtime.sendMessage(state).catch(() => {});
 }, 1000);
