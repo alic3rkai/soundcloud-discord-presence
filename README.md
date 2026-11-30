@@ -6,9 +6,8 @@
 
 **Show what you're listening to on SoundCloud on your Discord profile, like Spotify.**
 
-[![Latest release](https://img.shields.io/github/v/release/syentio/soundcloud-discord-presence?color=ff5500&label=download)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/syentio/soundcloud-discord-presence/total?color=ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases)
-[![License: MIT](https://img.shields.io/github/license/syentio/soundcloud-discord-presence?color=ff5500)](LICENSE)
+[![Download v1.1.0](https://img.shields.io/badge/download-v1.1.0-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-ff5500)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
 ![Browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Brave-supported-4285f4)
 
@@ -94,7 +93,8 @@ Icons are generated from `assets/icon.svg` with `python tools/render_icons.py`.
 
 ## Releasing
 
-1. Bump `version` in `extension/manifest.json` and `host/Cargo.toml` (they must match).
+1. Bump the version in `extension/manifest.json`, `host/Cargo.toml` and the download badge at the
+   top of this README (they must match).
 2. Push a tag: `git tag v1.2.0 && git push --tags`.
 3. GitHub Actions builds the exe and `extension.zip` and attaches them to the release.
 

@@ -22,6 +22,7 @@ jobs:
           $ext = (Get-Content extension/manifest.json | ConvertFrom-Json).version
           $cargo = (Select-String -Path host/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           if ($tag -ne $ext -or $tag -ne $cargo) { throw "Tag $tag, manifest.json $ext, Cargo.toml $cargo must match" }
+          if (-not (Select-String -Path README.md -SimpleMatch "badge/download-v$tag-" -Quiet)) { throw "README download badge must say v$tag" }
 
       - name: Test helper
         working-directory: host
