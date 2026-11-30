@@ -8,10 +8,12 @@ function readPlayer() {
   const bar = q('.playbackTimeline__progressWrapper');
   const bg = q('.playbackSoundBadge__avatar .image span')?.style.backgroundImage || '';
   const art = bg.match(/url\("?(https:\/\/[^"?)]+)/)?.[1];
+  const artist = q('.playbackSoundBadge__lightLink');
   return {
     title: link.title,
-    artist: q('.playbackSoundBadge__lightLink')?.title || '',
+    artist: artist?.title || '',
     url: link.href.split('?')[0],
+    artistUrl: artist?.href ? artist.href.split('?')[0] : null,
     artwork: art ? art.replace('-t50x50.', '-t500x500.') : null,
     pos: Number(bar?.getAttribute('aria-valuenow')) || 0,
     dur: Number(bar?.getAttribute('aria-valuemax')) || 0,

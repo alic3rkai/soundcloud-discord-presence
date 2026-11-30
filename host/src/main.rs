@@ -100,6 +100,7 @@ struct Track {
     title: String,
     artist: String,
     url: String,
+    artist_url: Option<String>,
     artwork: Option<String>,
     pos: f64,
     dur: f64,
@@ -117,15 +118,17 @@ fn now() -> f64 {
 fn validate(v: &Value) -> Option<Track> {
     let s = |k: &str| v.get(k)?.as_str().map(String::from);
     let n = |k: &str| v.get(k)?.as_f64().filter(|x| (0.0..86400.0).contains(x));
-    let artwork = match v.get("artwork") {
-        None | Some(Value::Null) => None,
-        Some(a) => Some(a.as_str().filter(|a| a.starts_with("https://"))?.to_string()),
+    // Optional fields: absent or null is fine, anything else must pass the check.
+    let opt = |k: &str, prefix: &str| match v.get(k) {
+        None | Some(Value::Null) => Some(None),
+        Some(a) => Some(Some(a.as_str().filter(|a| a.starts_with(prefix) && a.len() <= 512)?.to_string())),
     };
     Some(Track {
         title: s("title")?,
         artist: s("artist")?,
-        url: s("url").filter(|u| u.starts_with("https://soundcloud.com/"))?,
-        artwork,
+        url: s("url").filter(|u| u.starts_with("https://soundcloud.com/") && u.len() <= 512)?,
+        artist_url: opt("artistUrl", "https://soundcloud.com/")?,
+        artwork: opt("artwork", "https://")?,
         pos: n("pos")?,
         dur: n("dur")?,
         playing: v.get("playing")?.as_bool()?,
@@ -157,6 +160,9 @@ fn build(t: &Track, now: f64) -> Option<(Key, Value)> {
         },
         "timestamps": { "start": start as i64 },
         "buttons": [{ "label": "Listen on SoundCloud", "url": t.url }],
+        // Newer fields: member list shows the artist, title and artist are clickable.
+        "status_display_type": 1,
+        "details_url": t.url,
     });
     if t.dur > 0.0 {
         a["timestamps"]["end"] = json!((start + t.dur) as i64);
@@ -164,7 +170,22 @@ fn build(t: &Track, now: f64) -> Option<(Key, Value)> {
     if let Some(art) = &t.artwork {
         a["assets"]["large_image"] = json!(art);
     }
+    if let Some(u) = &t.artist_url {
+        a["state_url"] = json!(u);
+        a["buttons"].as_array_mut().unwrap().push(json!({ "label": "View artist", "url": u }));
+    }
     Some(((t.url.clone(), start), a))
+}
+
+/// The same status without the newer fields, for Discord clients that reject them.
+fn plain(a: &Value) -> Value {
+    let mut a = a.clone();
+    if let Some(o) = a.as_object_mut() {
+        for k in ["status_display_type", "details_url", "state_url"] {
+            o.remove(k);
+        }
+    }
+    a
 }
 
 fn changed(old: &Option<Key>, new: &Option<Key>) -> bool {
@@ -216,7 +237,13 @@ impl Presence {
     }
 
     fn push(&mut self, key: Option<Key>, activity: Option<Value>) {
-        let status = match self.discord.set_activity(activity.as_ref()) {
+        let mut result = self.discord.set_activity(activity.as_ref());
+        let rejected = matches!(&result, Ok(r) if r["evt"] == "ERROR");
+        if let (true, Some(a)) = (rejected, &activity) {
+            eprintln!("Discord rejected the status, retrying without the newer fields");
+            result = self.discord.set_activity(Some(&plain(a)));
+        }
+        let status = match result {
             Err(e) => {
                 eprintln!("{e}");
                 report(&json!({ "discord": "error", "error": e }));
@@ -467,6 +494,23 @@ mod tests {
         t["artwork"] = json!("https://i1.sndcdn.com/x-t500x500.jpg");
         let (_, a) = build(&validate(&t).unwrap(), 1000.0).unwrap();
         assert_eq!(a["assets"]["large_image"], "https://i1.sndcdn.com/x-t500x500.jpg");
+    }
+
+    #[test]
+    fn links_track_and_artist() {
+        let (_, a) = build(&validate(&track()).unwrap(), 1000.0).unwrap();
+        assert_eq!(a["details_url"], "https://soundcloud.com/a/b");
+        assert!(a.get("state_url").is_none() && a["buttons"].as_array().unwrap().len() == 1); // no artist link sent
+        let mut t = track();
+        t["artistUrl"] = json!("https://soundcloud.com/a");
+        let (_, a) = build(&validate(&t).unwrap(), 1000.0).unwrap();
+        assert_eq!(a["state_url"], "https://soundcloud.com/a");
+        assert_eq!(a["buttons"][1], json!({ "label": "View artist", "url": "https://soundcloud.com/a" }));
+        let p = plain(&a);
+        assert!(p.get("details_url").is_none() && p.get("state_url").is_none() && p.get("status_display_type").is_none());
+        assert_eq!(p["buttons"], a["buttons"]); // buttons stay
+        t["artistUrl"] = json!("https://evil.example/");
+        assert!(validate(&t).is_none());
     }
 
     #[test]
