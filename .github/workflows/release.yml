@@ -1,0 +1,43 @@
+name: Release
+
+# Push a tag like v1.1.0 to build SoundCloudRPC.exe and extension.zip
+# and attach them to a GitHub release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches versions
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $ext = (Get-Content extension/manifest.json | ConvertFrom-Json).version
+          $cargo = (Select-String -Path host/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($tag -ne $ext -or $tag -ne $cargo) { throw "Tag $tag, manifest.json $ext, Cargo.toml $cargo must match" }
+
+      - name: Test helper
+        working-directory: host
+        run: cargo test --release
+
+      - name: Build helper
+        working-directory: host
+        run: cargo build --release
+
+      - name: Package extension
+        shell: pwsh
+        run: Compress-Archive -Path extension/* -DestinationPath extension.zip
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            host/target/release/SoundCloudRPC.exe
+            extension.zip
+          generate_release_notes: true

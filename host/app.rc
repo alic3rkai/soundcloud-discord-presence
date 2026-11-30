@@ -1,0 +1,23 @@
+// VERSION_STR and VERSION_NUM come from build.rs (Cargo.toml version).
+1 ICON "icon.ico"
+
+1 VERSIONINFO
+FILEVERSION VERSION_NUM
+PRODUCTVERSION VERSION_NUM
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "SoundCloud Discord Presence"
+      VALUE "ProductName", "SoundCloud Discord Presence"
+      VALUE "FileVersion", VERSION_STR
+      VALUE "ProductVersion", VERSION_STR
+      VALUE "OriginalFilename", "SoundCloudRPC.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

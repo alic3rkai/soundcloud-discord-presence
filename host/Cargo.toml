@@ -1,0 +1,17 @@
+[package]
+name = "soundcloud-rpc"
+version = "1.1.0"
+edition = "2021"
+
+[[bin]]
+name = "SoundCloudRPC"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+
+[build-dependencies]
+embed-resource = "3"
+
+[profile.release]
+strip = true

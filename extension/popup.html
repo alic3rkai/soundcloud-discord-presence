@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SoundCloud Discord Presence</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" alt="" width="24" height="24">
+    <h1>SoundCloud Presence</h1>
+  </header>
+
+  <section class="card" id="track" hidden>
+    <img id="art" alt="" width="64" height="64">
+    <div class="meta">
+      <span class="label" id="state">Listening to SoundCloud</span>
+      <a id="title" target="_blank" rel="noopener"></a>
+      <span id="artist"></span>
+    </div>
+  </section>
+  <p class="empty" id="empty">Open <a href="https://soundcloud.com" target="_blank" rel="noopener">soundcloud.com</a> and press play.</p>
+
+  <ul class="checks">
+    <li><span class="dot" id="host-dot"></span><span><b>Helper app</b><small id="host-text"></small></span></li>
+    <li><span class="dot" id="discord-dot"></span><span><b>Discord</b><small id="discord-text"></small></span></li>
+  </ul>
+
+  <p class="help" id="install" hidden>
+    <a id="download" target="_blank" rel="noopener">Download SoundCloudRPC.exe</a> and run it once.
+  </p>
+
+  <footer>Not affiliated with SoundCloud or Discord.</footer>
+  <script src="popup.js"></script>
+</body>
+</html>
