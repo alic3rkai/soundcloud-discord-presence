@@ -6,6 +6,8 @@
 
 **Show what you're listening to on SoundCloud on your Discord profile, like Spotify.**
 
+<a href="https://github.com/syentio/soundcloud-discord-presence/releases/latest/download/SoundCloudRPC.exe"><img src="https://img.shields.io/badge/Download_for_Windows-SoundCloudRPC.exe-ff5500?style=for-the-badge" alt="Download SoundCloudRPC.exe for Windows"></a>
+
 [![Download v1.3.0](https://img.shields.io/badge/download-v1.3.0-ff5500)](https://github.com/syentio/soundcloud-discord-presence/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff5500)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
@@ -16,55 +18,69 @@
 -->
 </div>
 
-## Features
+## What you get
 
-- **Listening to SoundCloud** status with cover art, title, artist and a live progress bar
-- **Listen on SoundCloud** button so friends can open the track
-- Clears itself when you pause, close the tab or quit the browser
-- Starts by itself in the background: nothing to keep open
-- Popup that shows the current track and whether everything is connected
-- Tiny and private: nothing leaves your PC except to the Discord app
+- **Listening to SoundCloud** on your profile, with cover art, title, artist and a live progress bar
+- A **Listen on SoundCloud** button, so friends can open the track
+- Disappears when you pause or close SoundCloud
+- Nothing to keep open: it runs by itself while you play music
 
 ## Install
 
-1. Download **[`SoundCloudRPC.exe`](https://github.com/syentio/soundcloud-discord-presence/releases/latest/download/SoundCloudRPC.exe)**
-   and run it. It installs itself (no admin needed).
-2. A small window shows how to add the browser extension, with buttons that copy what to paste:
-   go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and paste
-   the folder.
-3. Open [soundcloud.com](https://soundcloud.com) and press play. 🎧
+You need **Windows**, the **Discord desktop app**, and **Chrome, Edge or Brave**.
 
-That's it. Your browser starts the helper by itself from now on, and you can delete the download.
-To update, run the new exe and click the reload icon on the extension's card.
+1. **[Download `SoundCloudRPC.exe`](https://github.com/syentio/soundcloud-discord-presence/releases/latest/download/SoundCloudRPC.exe)** and open it.
+2. A small window walks you through adding the browser extension. Its buttons copy everything
+   you need to paste:
+   - Open `chrome://extensions`
+   - Turn on **Developer mode** (top right)
+   - Click **Load unpacked** and paste the folder
+3. Play something on [soundcloud.com](https://soundcloud.com). 🎧
+
+That's all. You only do this once, and you can delete the downloaded file afterwards.
 
 > [!NOTE]
-> Windows SmartScreen may warn about the exe because it is not code-signed.
-> Click **More info → Run anyway**, or [build it yourself](#build-from-source).
+> Windows may say *"Windows protected your PC"* because the app isn't code-signed.
+> Click **More info → Run anyway**.
 
-You need the **Discord desktop app** running on the same PC; the web version of Discord can't
-show Rich Presence.
+## Help
 
-## Troubleshooting
+**Click the extension's icon** in your browser toolbar. It shows what's playing and whether
+everything is connected:
 
-Click the extension icon in your browser toolbar. The popup tells you what's wrong:
-
-| Popup says | Fix |
+| It says | Do this |
 | --- | --- |
-| Helper app: **Not installed** | Run `SoundCloudRPC.exe` once. |
-| Discord: **Discord desktop app is not running** | Start Discord, then play a track. |
-| Nothing at all | Reload the soundcloud.com tab after installing the extension. |
+| Helper app: **Not installed** | Open `SoundCloudRPC.exe` again. |
+| Discord: **Discord desktop app is not running** | Start the Discord desktop app. |
+| Nothing is playing | Reload the soundcloud.com tab. |
 
-Discord doesn't show you your own buttons; your friends see them.
+Don't see the **Listen on SoundCloud** button? That's normal: Discord only shows it to others.
+
+## Update
+
+Download and open the new `SoundCloudRPC.exe`, then click the **reload icon** on the extension
+in `chrome://extensions`.
 
 ## Uninstall
 
-Remove the extension from your browser, then run in a terminal:
+1. Remove the extension in `chrome://extensions`.
+2. Press **Win + R**, paste this and press Enter:
 
-```powershell
-.\SoundCloudRPC.exe --uninstall
-```
+   ```
+   %LOCALAPPDATA%\SoundCloudRPC\SoundCloudRPC.exe --uninstall
+   ```
 
-## How it works
+## Privacy
+
+Everything stays on your PC. The extension only reads the SoundCloud player and passes the
+track to the Discord app on your computer. No accounts, no servers, no tracking.
+
+---
+
+## For developers
+
+<details>
+<summary><b>How it works</b></summary>
 
 A browser extension can't talk to Discord directly, so there are two small parts:
 
@@ -73,13 +89,17 @@ soundcloud.com ──▶ extension ──(native messaging)──▶ SoundCloudR
 ```
 
 - **[`extension/`](extension)** reads the SoundCloud player bar once a second and sends it to the
-  helper through [Chrome native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
+  helper through [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
   The browser starts and stops the helper by itself.
-- **[`host/`](host)** is the helper, written in Rust with one dependency (`serde_json`). It sets
-  your status through Discord's local IPC pipe and reports back to the popup. The extension is
-  built into the exe, so the installer can unpack it and users download only one file.
+- **[`host/`](host)** is the helper, in Rust. It sets your status through Discord's local IPC pipe
+  and reports back to the popup. The extension is built into the exe; on first run the exe
+  installs itself to `%LOCALAPPDATA%\SoundCloudRPC`, registers with the browsers (per user, no
+  admin) and unpacks the extension there.
 
-## Build from source
+</details>
+
+<details>
+<summary><b>Build from source</b></summary>
 
 Needs [Rust](https://rustup.rs) on Windows.
 
@@ -91,23 +111,19 @@ cargo build --release
 The exe is `host\target\release\SoundCloudRPC.exe`. If linking fails with `LNK1104`, the folder
 path is too long: set `CARGO_TARGET_DIR` to a short folder such as `C:\t`.
 
-To test the helper without a browser, install it and run `python tools/simulate_browser.py`.
-Icons are generated from `assets/icon.svg` with `python tools/render_icons.py`.
+- `cargo test` runs the tests.
+- `python tools/simulate_browser.py` talks to the installed helper like the extension does.
+- `python tools/render_icons.py` regenerates all icons from `assets/icon.svg`.
 
-## Releasing
-
-1. Bump the version in `extension/manifest.json`, `host/Cargo.toml` and the download badge at the
-   top of this README (they must match).
-2. Push a tag: `git tag v1.2.0 && git push --tags`.
-3. GitHub Actions builds the exe and `extension.zip` and attaches them to the release.
+</details>
 
 <details>
-<summary><b>Publishing to the Chrome Web Store</b></summary>
+<summary><b>Making a release</b></summary>
 
-`extension/manifest.json` has a `key`, which fixes the extension ID to
-`jiedhbajhfcpfdmimbhibecchmnfbkif` so the helper accepts it. The Web Store gives the extension a
-different ID: remove `key` before uploading, then add `chrome-extension://<store id>/` to
-`ALLOWED_ORIGINS` in `host/src/main.rs` and release a new exe.
+1. Bump the version in `extension/manifest.json`, `host/Cargo.toml` and the version badge at the
+   top of this README. They must match, or the release build stops.
+2. Commit, then push a tag: `git tag v1.4.0 && git push origin main v1.4.0`.
+3. GitHub Actions tests, builds `SoundCloudRPC.exe` and `extension.zip`, and publishes the release.
 
 </details>
 
@@ -125,11 +141,21 @@ The status shows the name of the Discord application whose ID is `CLIENT_ID` in
 
 </details>
 
+<details>
+<summary><b>Publishing to the Chrome Web Store</b></summary>
+
+`extension/manifest.json` has a `key`, which fixes the extension ID to
+`jiedhbajhfcpfdmimbhibecchmnfbkif` so the helper accepts it. The Web Store gives the extension a
+different ID: remove `key` before uploading, then add `chrome-extension://<store id>/` to
+`ALLOWED_ORIGINS` in `host/src/main.rs` and release a new exe.
+
+</details>
+
 ## Disclaimer
 
-This is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by
-SoundCloud or Discord. SoundCloud and the SoundCloud logo are trademarks of SoundCloud Global
-Limited & Co. KG. Discord is a trademark of Discord Inc.
+This is an unofficial fan project, not affiliated with, endorsed by or sponsored by SoundCloud or
+Discord. SoundCloud and the SoundCloud logo are trademarks of SoundCloud Global Limited & Co. KG.
+Discord is a trademark of Discord Inc.
 
 ## License
 
